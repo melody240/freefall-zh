@@ -170,12 +170,12 @@ public enum SystemShortcuts {
 
     /// Shown in the popover on the launch where a saved ⌃Space was changed.
     public static func movedNote(from old: Shortcut = Shortcut.defaultTalk, to new: Shortcut = fallbackTalk) -> String {
-        "Your talk shortcut is now \(new.display). macOS uses \(old.display) to switch the keyboard input source on this Mac. Change it in Settings > Shortcuts."
+        "说话快捷键已自动调整为 \(new.display)（你的 Mac 使用 \(old.display) 切换输入法）。可在「设置 > 快捷键」中修改。"
     }
 
     /// Shown in Settings > Shortcuts and the popover when the chosen shortcut is one macOS holds.
     public static func note(_ s: Shortcut) -> String {
-        "\(s.display) also switches the keyboard input source on this Mac. Pick another shortcut, for example \(fallbackTalk.display)."
+        "\(s.display) 同时被当前 Mac 用于切换输入法，建议改用其他快捷键（例如 \(fallbackTalk.display)）。"
     }
 }
 
@@ -272,17 +272,17 @@ public enum ShortcutRules {
     /// Nil when `s` is fine. `other` is the other Freefall shortcut (talk vs stop).
     public static func conflict(_ s: Shortcut, other: Shortcut? = nil) -> Conflict? {
         if s.keyCode == Shortcut.escapeKeyCode {
-            return Conflict(message: "Esc is kept for stopping: Esc twice always stops everything.", blocking: true)
+            return Conflict(message: "Esc 已保留用于停止操作（连按两下 Esc 急停一切）。", blocking: true)
         }
         if let other, other == s {
-            return Conflict(message: "Talk and stop need different shortcuts.", blocking: true)
+            return Conflict(message: "说话与停止必须使用不同的快捷键。", blocking: true)
         }
         let strong = s.modifiers.subtracting([.shift])
         if strong.isEmpty && !s.isFunctionKey {
-            return Conflict(message: "Add ⌃, ⌥ or ⌘ so normal typing never triggers it.", blocking: true)
+            return Conflict(message: "请搭配 ⌃、⌥ 或 ⌘ 修饰键，以免影响日常打字。", blocking: true)
         }
         if let k = table[s] {
-            return Conflict(message: "\(s.display) is used by macOS for \(k.name).", blocking: k.blocking)
+            return Conflict(message: "\(s.display) 已被 macOS 系统用于「\(k.name)」。", blocking: k.blocking)
         }
         return nil
     }
@@ -295,7 +295,7 @@ public enum ShortcutRules {
     /// The same rules against every other Freefall shortcut (talk, stop, open).
     public static func conflict(_ s: Shortcut, others: [Shortcut]) -> Conflict? {
         if s.keyCode != Shortcut.escapeKeyCode, others.contains(s) {
-            return Conflict(message: "\(s.display) is already a Freefall shortcut. Each one needs its own keys.", blocking: true)
+            return Conflict(message: "\(s.display) 已用作 Freefall 的其他快捷键，请换一个组合。", blocking: true)
         }
         return conflict(s, other: nil)
     }

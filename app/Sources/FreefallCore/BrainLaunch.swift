@@ -14,6 +14,14 @@ public enum BrainLaunch {
         public let keyHint: String  // where to get a key, plain words
         /// Replays a fixed script without looking at the screen: dry run only.
         public var scripted: Bool { vendor == "fake" }
+        public var displayName: String {
+            switch name {
+            case "Local": return "本地 (Ollama)"
+            case ChatGPTPlan.providerName: return "ChatGPT 订阅"
+            case "Demo": return "演示模型"
+            default: return name
+            }
+        }
     }
 
     /// What a change of provider, model or key does to a running setup.
@@ -42,7 +50,7 @@ public enum BrainLaunch {
 
     public static let providers: [Provider] = [
         Provider(name: "OpenRouter", vendor: "openrouter", keyAccount: "OPENROUTER_API_KEY",
-                 defaultModel: "anthropic/claude-haiku-5.5", keyHint: "One key for many models: openrouter.ai/keys"),
+                 defaultModel: "anthropic/claude-haiku-5.5", keyHint: "一个 Key 通吃多家模型：openrouter.ai/keys"),
         Provider(name: "OpenAI", vendor: "openai", keyAccount: "OPENAI_API_KEY",
                  defaultModel: "gpt-6-luna", keyHint: "platform.openai.com/api-keys"),
         Provider(name: "Anthropic", vendor: "anthropic", keyAccount: "ANTHROPIC_API_KEY",
@@ -52,11 +60,11 @@ public enum BrainLaunch {
         Provider(name: "DeepSeek", vendor: "deepseek", keyAccount: "DEEPSEEK_API_KEY",
                  defaultModel: "deepseek-flash", keyHint: "platform.deepseek.com/api_keys"),
         Provider(name: "Local", vendor: "ollama", keyAccount: nil,
-                 defaultModel: "qwen3-vl:4b-instruct", keyHint: "Runs on this Mac with Ollama, no key needed"),
+                 defaultModel: "qwen3-vl:4b-instruct", keyHint: "通过 Ollama 在本机离线运行，无需密钥"),
         Provider(name: ChatGPTPlan.providerName, vendor: "chatgpt", keyAccount: nil,
-                 defaultModel: "default", keyHint: "Uses your own Codex CLI (codex login), no API key"),
+                 defaultModel: "default", keyHint: "复用本机 Codex CLI 登录态（codex login），无需 API Key"),
         Provider(name: "Demo", vendor: "fake", keyAccount: nil,
-                 defaultModel: "demo", keyHint: "A scripted model for a first look: no key, no network"),
+                 defaultModel: "demo", keyHint: "固定脚本演示模型：无需密钥，无需联网"),
     ]
 
     /// Every Keychain account the app can store (Settings > Models > API keys).
@@ -142,23 +150,20 @@ public enum BrainLaunch {
     /// What the app says when another program holds the port of the brain it
     /// would start. That program gets no session.
     public static func foreignListenerNote(url: String) -> String {
-        let place = localEndpoint(url).map { "port \($0.port)" } ?? "the brain's port"
-        return "A Freefall brain this app did not start is using \(place), so Freefall did not connect to it. "
-            + "Quit that brain, or to use a brain you started yourself, turn off Start the brain automatically "
-            + "in Settings > Brain."
+        let place = localEndpoint(url).map { "端口 \($0.port)" } ?? "引擎端口"
+        return "有非本应用启动的 Freefall 引擎正占用\(place)，因此未建立连接。"
+            + "请先退出该进程；若你想连接手动自启的引擎，请在「设置 > 模型与密钥」中关闭「自动启动本地引擎」。"
     }
 
     /// The brain URL's port and the next `count` are all held by other programs.
     public static func portsTakenMessage(port: Int, count: Int) -> String {
-        "Port \(port) and the next \(count) are used by other programs (not a Freefall brain), so Freefall's brain "
-            + "could not start. Quit one of them (to see which: lsof -nP -iTCP:\(port) -sTCP:LISTEN), "
-            + "or set another port in Settings > Brain."
+        "端口 \(port) 及其后 \(count) 个端口均被其他程序占用，导致本地引擎无法启动。"
+            + "请释放对应端口（查看命令：lsof -nP -iTCP:\(port) -sTCP:LISTEN），或在「设置 > 模型与密钥」中修改引擎端口。"
     }
 
     /// What the app says when auto-start is on but the brain it started is
     /// not there to prove itself; it opens no session then.
-    public static let ownBrainMissingNote = "The brain Freefall started is not running, so Freefall did not connect. Retry, "
-        + "or to use a brain you started yourself, turn off Start the brain automatically in Settings > Brain."
+    public static let ownBrainMissingNote = "Freefall 自启的本地引擎未在运行，因此未建立连接。请点击重试；若要连接手动自启的引擎，请在「设置 > 模型与密钥」中关闭「自动启动本地引擎」。"
 
     /// Constant-time comparison of two proofs.
     public static func proofsMatch(_ a: String, _ b: String) -> Bool {
@@ -182,9 +187,9 @@ public enum BrainLaunch {
     /// in the app are not pushed to it.
     public static func externalBrainNote(brainURL: String, provider name: String, keySaved: Bool) -> String {
         let p = provider(named: name)
-        var note = "Using the brain already running at \(brainURL)."
+        var note = "正在使用外部运行中的引擎（\(brainURL)）。"
         if let account = p.keyAccount, keySaved {
-            note += " Your \(p.name) key is saved in Freefall, but this brain was started outside the app and uses its own environment (\(account))."
+            note += "你已在客户端保存 \(p.name) 密钥，但外部自启引擎只会读取它自己启动时的环境变量（\(account)）。"
         }
         return note
     }
@@ -282,9 +287,8 @@ public enum BrainLaunch {
         let m = model.trimmingCharacters(in: .whitespacesAndNewlines)
         let local = provider(named: "Local")
         let name = m.isEmpty ? local.defaultModel : m
-        let size = name == local.defaultModel ? " (a 3.3 GB download)" : ""
-        return "Ollama on this Mac. No key, no cloud. Install Ollama, then run ollama pull \(name) once in "
-            + "Terminal\(size). Freefall never downloads it for you."
+        let size = name == local.defaultModel ? "（约 3.3 GB）" : ""
+        return "通过 Ollama 在本机离线运行，无需密钥、不走云端。安装 Ollama 后，在终端执行一次 ollama pull \(name)\(size) 即可（Freefall 不会自动替你下载）。"
     }
 
     /// "OpenRouter" + "google/gemini-3.1-flash-lite" -> "openrouter:google/gemini-3.1-flash-lite".
@@ -374,9 +378,9 @@ public enum BrainLaunch {
 
         /// Shown in Settings > Voice; English names, codes as Whisper takes them.
         public static let languages: [(code: String, name: String)] = [
-            ("", "Detect automatically"), ("en", "English"), ("es", "Spanish"), ("fr", "French"),
-            ("de", "German"), ("pt", "Portuguese (Brazil)"), ("ar", "Arabic"), ("hi", "Hindi"),
-            ("zh", "Chinese"), ("ja", "Japanese"), ("ko", "Korean"), ("ru", "Russian"),
+            ("", "自动检测"), ("zh", "中文"), ("en", "英语"), ("ja", "日语"), ("ko", "韩语"),
+            ("es", "西班牙语"), ("fr", "法语"), ("de", "德语"), ("pt", "葡萄牙语（巴西）"),
+            ("ar", "阿拉伯语"), ("hi", "印地语"), ("ru", "俄语"),
         ]
 
         /// Extra `serve` arguments. Only known codes pass, so a stored value
@@ -447,7 +451,7 @@ public enum BrainLaunch {
     }
 
     public static let notInstalledMessage =
-        "Freefall could not find its brain. In the Freefall folder, run: make app"
+        "Freefall 找不到内置后台引擎。请在 Freefall 源码目录下运行：make app"
 
     /// Turn the tail of the brain's log into one plain sentence. `bundled`:
     /// the brain shipped inside the app, so the fix is a fresh download, not
@@ -456,24 +460,24 @@ public enum BrainLaunch {
         let t = logTail
         if bundled && (t.contains("No module named") || t.contains("ModuleNotFoundError")
             || t.contains("Library not loaded") || t.contains("code signature")) {
-            return "Freefall's built-in brain is damaged. Download Freefall again and replace the app."
+            return "内置后台引擎文件已损坏，请重新下载或编译替换 Freefall.app。"
         }
         if t.contains("No module named") || t.contains("ModuleNotFoundError") {
-            return "The brain's Python setup is incomplete. In the Freefall folder, run: make app"
+            return "后台引擎 Python 依赖不完整，请在 Freefall 目录下运行：make app"
         }
         if t.contains("already in use") || t.contains("Address already in use") || t.contains("Errno 48") {
-            return "Port \(port) is taken by another program. Quit it, or change the brain URL in Settings."
+            return "端口 \(port) 已被其他程序占用，请退出占用程序或在设置中修改引擎地址。"
         }
         if t.contains("must be private") {
-            return "The folder ~/.freefall is shared with other users. Run: chmod 700 ~/.freefall"
+            return "文件夹 ~/.freefall 权限过宽，请执行：chmod 700 ~/.freefall"
         }
         if t.contains("requires a different Python") || t.contains("SyntaxError") {
-            return "The brain needs Python 3.11 or newer. Run: make app"
+            return "后台引擎需要 Python 3.11 或更高版本，请运行：make app"
         }
         let last = t.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.last { !$0.isEmpty }
         if let last, !last.isEmpty {
-            return "The brain stopped: \(last.prefix(160))"
+            return "后台引擎已停止：\(last.prefix(160))"
         }
-        return "The brain did not start. See ~/Library/Logs/Freefall/brain.log"
+        return "后台引擎未能启动，请查看日志：~/Library/Logs/Freefall/brain.log"
     }
 }

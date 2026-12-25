@@ -92,12 +92,12 @@ final class UpdateController: NSObject {
 
     var menuTitle: String {
         switch phase {
-        case .idle: return "Check for Updates…"
-        case .checking: return "Checking for Updates…"
-        case .available(let o): return "Download Freefall \(o.version)…"
-        case .downloading(let o, let pct): return "Downloading Freefall \(o.version)… \(pct)%"
-        case .ready(let o, _): return "Restart to Install Freefall \(o.version)…"
-        case .installing: return "Installing…"
+        case .idle: return "检查更新…"
+        case .checking: return "正在检查更新…"
+        case .available(let o): return "下载 Freefall \(o.version)…"
+        case .downloading(let o, let pct): return "正在下载 Freefall \(o.version)… \(pct)%"
+        case .ready(let o, _): return "重启并安装 Freefall \(o.version)…"
+        case .installing: return "正在安装…"
         }
     }
 
@@ -151,7 +151,7 @@ final class UpdateController: NSObject {
         case .notifyOnly:
             if case .available(let o) = outcome {
                 phase = .available(o)
-                state.updateNote = "Freefall \(o.version) is available (you have \(o.current))."
+                state.updateNote = "发现新版本 Freefall \(o.version)（当前为 \(o.current)）。"
             }
         case .tellUser(let words):
             switch outcome {
@@ -166,10 +166,10 @@ final class UpdateController: NSObject {
 
     func askToDownload(_ o: UpdateCheck.Offer) {
         state.updateNote = nil
-        let a = alert("Freefall \(o.version) is available (you have \(o.current)). Download?",
-                      "\(ByteCountFormatter.string(fromByteCount: o.asset.size, countStyle: .file)) from GitHub. "
-                      + "Freefall checks its signature before anything is installed.",
-                      buttons: ["Download", "Later", "Release notes"])
+        let a = alert("发现新版本 Freefall \(o.version)（当前为 \(o.current)），是否下载？",
+                      "安装包大小 \(ByteCountFormatter.string(fromByteCount: o.asset.size, countStyle: .file))，来自 GitHub。"
+                      + "安装前会自动校验数字签名与完整性。",
+                      buttons: ["下载", "稍后", "更新日志"])
         switch a {
         case .alertFirstButtonReturn: download(o)
         case .alertThirdButtonReturn: if let u = o.notesURL { NSWorkspace.shared.open(u) }
@@ -217,9 +217,9 @@ final class UpdateController: NSObject {
     }
 
     func askToRestart(_ o: UpdateCheck.Offer, _ s: UpdateInstaller.Staged) {
-        var info = "Freefall \(o.version) is downloaded and verified. Freefall quits and opens again."
+        var info = "Freefall \(o.version) 已下载并完成校验，将自动退出并重新打开。"
         if let note = s.note { info += "\n\n" + note }
-        let a = alert("Ready. Restart and install?", info, buttons: ["Restart", "Later"], safeDefault: 1)
+        let a = alert("已就绪，是否立即重启并安装？", info, buttons: ["重启并安装", "稍后"], safeDefault: 1)
         guard a == .alertFirstButtonReturn else { return }
         if case .waitForTask(let why) = UpdateCheck.installGate(taskRunning: taskRunning) {
             tell(why, releases: nil)
@@ -230,8 +230,7 @@ final class UpdateController: NSObject {
 
     func install(_ s: UpdateInstaller.Staged) {
         guard !appURL.path.contains("/AppTranslocation/") else {
-            return fail("macOS is running Freefall from a temporary copy. Move Freefall to Applications, open it "
-                        + "from there, then check again.", releases: nil)
+            return fail("macOS 正从临时隔离副本运行 Freefall。请先将 Freefall 移至「应用程序」文件夹并从那里打开，再重新检查更新。", releases: nil)
         }
         phase = .installing
         state.session?.close()
@@ -269,9 +268,9 @@ final class UpdateController: NSObject {
 
     func askToRollback() {
         guard let old = installer.rollbackVersion else { return }
-        let a = alert("Go back to Freefall \(old)?",
-                      "Freefall \(current)'s brain did not start twice in a row. Going back restores the version you "
-                      + "had before the update.", buttons: ["Go back to \(old)", "Keep \(current)"], safeDefault: 1)
+        let a = alert("是否回退到 Freefall \(old)？",
+                      "Freefall \(current) 的后台引擎连续两次启动失败。回退将恢复升级前的版本。",
+                      buttons: ["回退到 \(old)", "保留 \(current)"], safeDefault: 1)
         guard a == .alertFirstButtonReturn else { return }
         if case .waitForTask(let why) = UpdateCheck.installGate(taskRunning: taskRunning) { return tell(why, releases: nil) }
         state.session?.close()
@@ -288,14 +287,14 @@ final class UpdateController: NSObject {
     // MARK: - Words
 
     func fail(_ words: String, releases: URL?) {
-        if alert("Freefall could not update", words, buttons: releases == nil ? ["OK"] : ["OK", "View releases"])
+        if alert("Freefall 更新失败", words, buttons: releases == nil ? ["好"] : ["好", "查看发布页"])
             == .alertSecondButtonReturn, let releases {
             NSWorkspace.shared.open(releases)
         }
     }
 
     func tell(_ words: String, releases: URL?) {
-        if alert(words, "", buttons: releases == nil ? ["OK"] : ["OK", "View releases"]) == .alertSecondButtonReturn,
+        if alert(words, "", buttons: releases == nil ? ["好"] : ["好", "查看发布页"]) == .alertSecondButtonReturn,
            let releases {
             NSWorkspace.shared.open(releases)
         }

@@ -75,11 +75,9 @@ public enum UpdateInstall {
         case refuse(String)
     }
 
-    public static let adhocNote = "This build is not notarized. Freefall checked the signed update manifest and the "
-        + "download's SHA-256 instead. After the restart, macOS will ask you to allow Screen Recording, "
-        + "Accessibility and Microphone again."
+    public static let adhocNote = "此安装包未经 Apple 公证，Freefall 已通过签名清单与 SHA-256 校验其完整性。重启后 macOS 可能会要求重新授权屏幕录制、辅助功能与麦克风权限。"
 
-    public static let runningBroken = "Your installed Freefall's signature does not verify; reinstall from the releases page."
+    public static let runningBroken = "当前已安装的 Freefall 签名校验异常，请重新安装。"
 
     /// The rule: a running Developer ID build accepts only the same team ID,
     /// and the signed manifest must name that team too. A running ad-hoc build

@@ -1,8 +1,8 @@
 import Foundation
 
 extension LocalSpeechModel {
-    /// The model onboarding suggests (local_speech.DEFAULT in the brain).
-    public static let defaultID = "parakeet:v3"
+    /// The model onboarding suggests (Whisper Turbo supports Chinese well on Apple Silicon).
+    public static let defaultID = "whisper:turbo"
     public var isDefault: Bool { id == Self.defaultID }
 }
 
@@ -57,7 +57,7 @@ public struct SpeechInstall: Equatable, Sendable {
         case .ready?: return id
         case .failed?: return nil
         default:
-            states[id] = .failed("The download stopped. Try again.")
+            states[id] = .failed("下载已中断，请重试。")
             return nil
         }
     }

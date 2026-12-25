@@ -115,8 +115,8 @@ public final class LaunchAtLogin {
     public var note: String? {
         if let lastError { return lastError }
         switch service.state {
-        case .needsApproval: return "Approve Freefall in System Settings > General > Login Items."
-        case .unavailable: return "Available once Freefall runs as an app from its bundle."
+        case .needsApproval: return "请在「系统设置 > 通用 > 登录项」中允许 Freefall。"
+        case .unavailable: return "作为完整应用程序包运行时才可设置开机自启。"
         default: return nil
         }
     }
@@ -129,7 +129,7 @@ public final class LaunchAtLogin {
             if !on, isOn { try service.unregister() }
             return true
         } catch {
-            lastError = on ? "Could not turn on launch at login." : "Could not turn off launch at login."
+            lastError = on ? "无法开启开机自启。" : "无法关闭开机自启。"
             return false
         }
     }

@@ -13,7 +13,7 @@ public enum ChatGPTPlan {
 
     /// The one line shown next to the option.
     public static let explainer =
-        "Plans with your ChatGPT plan through the Codex CLI you signed in with. No API key; Freefall only runs the CLI and never reads your Codex sign-in."
+        "通过你已登录的本机 Codex CLI 使用 ChatGPT 订阅额度进行规划，无需 API Key；Freefall 仅调用 CLI，绝不读取登录凭证文件。"
 
     public enum SignIn: Equatable, Sendable {
         case unchecked, missing, chatgpt, apiKey, signedOut, unknown
@@ -21,12 +21,12 @@ public enum ChatGPTPlan {
         /// One plain sentence for Settings and onboarding.
         public var summary: String {
             switch self {
-            case .unchecked: return "Checking for the Codex CLI"
-            case .missing: return "Codex CLI not found. Install it, then run codex login in Terminal."
-            case .chatgpt: return "Codex CLI found, signed in with ChatGPT."
-            case .apiKey: return "Codex is signed in with an API key, not a ChatGPT plan. Sign in with ChatGPT to use the plan."
-            case .signedOut: return "Codex CLI found but not signed in. Sign in with ChatGPT to use the plan."
-            case .unknown: return "Codex CLI found; could not tell if it is signed in."
+            case .unchecked: return "正在检测本机 Codex CLI…"
+            case .missing: return "未检测到 Codex CLI。安装后在终端运行 codex login 即可。"
+            case .chatgpt: return "已检测到 Codex CLI，且已登录 ChatGPT 账号。"
+            case .apiKey: return "Codex 当前使用 API Key 登录，而非 ChatGPT 订阅。请改用 ChatGPT 账号登录。"
+            case .signedOut: return "已检测到 Codex CLI，但尚未登录 ChatGPT。"
+            case .unknown: return "已检测到 Codex CLI，暂无法确认登录状态。"
             }
         }
 
@@ -71,11 +71,11 @@ public enum ChatGPTPlan {
     /// Nil when it worked.
     public static func signInFailure(exitCode: Int32?, timedOut: Bool, cancelled: Bool, after: SignIn) -> String? {
         if after.usable { return nil }
-        if cancelled { return "Sign-in cancelled." }
-        if timedOut { return "Sign-in took longer than 3 minutes, so it stopped. Try again." }
-        if after == .apiKey { return "Codex is still signed in with an API key. Pick \"Sign in with ChatGPT\" on the page." }
-        if let exitCode, exitCode != 0 { return "Codex could not finish signing in (exit \(exitCode)). Try again." }
-        return "Codex did not report a ChatGPT sign-in. Try again."
+        if cancelled { return "登录已取消。" }
+        if timedOut { return "登录等待超过 3 分钟已自动中止，请重试。" }
+        if after == .apiKey { return "Codex 仍处于 API Key 登录模式，请在网页中选择「Sign in with ChatGPT」。" }
+        if let exitCode, exitCode != 0 { return "Codex 未能完成登录（退出码 \(exitCode)），请重试。" }
+        return "Codex 未返回有效的 ChatGPT 登录状态，请重试。"
     }
 
     /// The usual install folders, searched before PATH so an earlier PATH

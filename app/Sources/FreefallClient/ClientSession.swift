@@ -302,7 +302,7 @@ public final class ClientSession {
             }
             if !t.start() {
                 if config.mode == .drive {
-                    events.disconnected("Drive requires Input Monitoring")
+                    events.disconnected("接管模式需要「输入监控 / 辅助功能」权限")
                     return
                 }
                 events.log("input tap unavailable; user takeover detection is off")
@@ -378,7 +378,7 @@ public final class ClientSession {
 
     /// How long the brain has to answer session.create.
     var createdTimeout: Double = 10
-    public static let noAnswer = "The brain did not answer in time, so nothing was sent to it."
+    public static let noAnswer = "后台引擎超时未响应，未向其发送任何内容。"
 
     /// session.created arrived. The brain the app started must prove it holds
     /// the owner token first; anything else listening on its port gets no
@@ -387,7 +387,7 @@ public final class ClientSession {
         if let expected = expectedBrainProof {
             guard let proof = c.owner_proof, BrainLaunch.proofsMatch(proof, expected) else {
                 events.log("brain did not prove it is the one this app started; closing")
-                overlay?.model.showError("Another program answered as the brain")
+                overlay?.model.showError("其他程序占用了引擎端口")
                 events.disconnected(Self.unverifiedBrain)
                 close()
                 return false
@@ -403,7 +403,7 @@ public final class ClientSession {
         return true
     }
 
-    public static let unverifiedBrain = "Another program is answering on the brain's port and could not prove it is the brain Freefall started. Nothing was sent to it."
+    public static let unverifiedBrain = "有其他程序正在响应引擎端口，且无法证明它是 Freefall 启动的本地引擎，已拒绝发送任何数据。"
 
     /// A capturer for this session. A restart (Private mode retry) continues
     /// the numbering: the brain refuses a frame whose seq is not above the
@@ -431,7 +431,7 @@ public final class ClientSession {
                 self?.events.log(e)
                 if e.contains("target app exited") { self?.capturing = false }
                 if e == ScreenCapturer.needsAccessibility {
-                    self?.overlay?.model.showError("Allow Accessibility to share the screen")
+                    self?.overlay?.model.showError("请开启辅助功能权限以共享屏幕")
                     self?.events.error(ErrorEvent(code: "accessibility", message: e))
                 }
             }
@@ -500,7 +500,7 @@ public final class ClientSession {
         source.stop()
         events.log("capture: stopped by the user; not restarting")
         userStop()  // nothing runs on the last picture
-        let message = "Screen capture stopped. Reconnect to share again."
+        let message = "屏幕录制已停止，重新连接即可恢复共享。"
         overlay?.model.showError(message)
         events.error(ErrorEvent(code: "capture_stopped", message: message))
     }
@@ -598,11 +598,11 @@ public final class ClientSession {
         let cause = error as NSError
         let message: String
         if !permitted {
-            message = "Check Screen Recording permission"
+            message = "请检查「屏幕录制」权限"
         } else if cause.domain == "Freefall", cause.code == 2 {
-            message = source.options.targetApp == nil ? "Choose an app to share" : "Show the shared app's window"
+            message = source.options.targetApp == nil ? "请选择要共享的应用" : "请先显示共享应用的窗口"
         } else {
-            message = "Screen capture failed. Try reconnecting."
+            message = "屏幕捕获失败，请尝试重新连接。"
         }
         events.log("capture failed: \(cause.domain) (\(cause.code))")
         if captureRestarts > 0, permitted, !closed, !sharingStoppedByUser {

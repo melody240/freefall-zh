@@ -44,48 +44,48 @@ public struct CompanionNotice: Equatable, Sendable {
         let short: String
         switch code {
         case "timeout":
-            short = "Took too long, so I stopped"
+            short = "耗时过长，已自动停止"
         case "stuck":
             // The brain's stuck_reason for the same text typed again (public #1313).
-            short = lower.contains("same text was typed") ? "Typed the same text again, so I stopped" : "Stuck on the same step, so I stopped"
+            short = lower.contains("same text was typed") ? "检测到重复输入相同内容，已停止" : "卡在同一操作步骤，已停止"
         case "max_turns":
-            short = "Ran out of steps before finishing"
+            short = "已达最大步数上限，尚未完成"
         case "unverified":
-            short = "Done, but I could not confirm it"
+            short = "操作已执行，但未能确认结果"
         case "instant":
-            short = "That command did not run"
+            short = "该快捷指令未能执行"
         case "insert":
-            short = "Insert did not run"
+            short = "未能填入输入框"
         case "agent_acting":
-            short = "Another agent is acting"
+            short = "另一个智能体正在操作"
         case "acting_lock":
-            short = "Cannot create the acting lock"
+            short = "无法创建操作互斥锁"
         case "audio", "audio_busy", "audio_empty":
-            short = "I could not hear that"
+            short = "没能听清刚才的语音"
         case "capture_start":
-            short = "Screen capture stopped"
+            short = "屏幕录制已停止"
         default:
-            short = modelProblem(lower)?.short ?? "That did not work"
+            short = modelProblem(lower)?.short ?? "操作未能成功执行"
         }
         return CompanionNotice(short: short, full: withNextStep(msg.isEmpty ? short : msg, code: code))
     }
 
     /// The next step for each model failure, in the words the brain uses
     /// (providers/base.py `next_step`).
-    static let keyStep = "Re-enter the key in Settings > Models."
-    static let quotaStep = "Wait a minute or pick another model."
-    static let slowStep = "Try again, or pick a faster model."
-    static let networkStep = "Check your connection or proxy, then try again."
+    static let keyStep = "请在「设置 > 模型与密钥」中重新填写 API Key。"
+    static let quotaStep = "请稍候一分钟再试，或切换其他模型。"
+    static let slowStep = "请重试，或换用响应更快的模型。"
+    static let networkStep = "请检查网络连接或代理设置后重试。"
 
     static func modelProblem(_ lower: String) -> (short: String, step: String)? {
         if lower.contains("401") || lower.contains("403") || lower.contains("api key") || lower.contains("unauthorized") {
-            return ("The model refused the key", keyStep)
+            return ("模型拒绝了当前 API Key", keyStep)
         } else if lower.contains("429") || lower.contains("quota") || lower.contains("rate limit") {
-            return ("The model is busy or out of quota", quotaStep)
+            return ("模型繁忙或额度已用尽", quotaStep)
         } else if lower.contains("timed out") || lower.contains("took longer") || lower.contains("timeout") {
-            return ("The model took too long", slowStep)
+            return ("模型响应超时", slowStep)
         } else if lower.contains("connect") || lower.contains("network") || lower.contains("offline") {
-            return ("Could not reach the model", networkStep)
+            return ("无法连接到模型服务", networkStep)
         }
         return nil
     }
@@ -108,52 +108,44 @@ public struct CompanionNotice: Equatable, Sendable {
     public static func reconnecting(reason: String, attempt: Int, of total: Int) -> CompanionNotice {
         let why = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         return CompanionNotice(
-            short: "Lost the brain. Reconnecting",
-            full: "Freefall lost its connection to the brain" + (why.isEmpty ? "" : " (\(why))")
-                + ". It is reconnecting by itself (try \(attempt) of \(total)). Nothing runs until it is back.")
+            short: "引擎连接中断，正在重连",
+            full: "Freefall 与后台引擎的连接已断开" + (why.isEmpty ? "" : "（\(why)）")
+                + "，正在自动重连（第 \(attempt)/\(total) 次）。恢复前不会执行任何操作。")
     }
 
     /// Back after a lost connection.
     public static let reconnected = CompanionNotice(
-        short: "Back online",
-        full: "Freefall is connected to the brain again. A task that was running when the connection dropped was stopped; ask again to run it.")
+        short: "已恢复连接",
+        full: "Freefall 已重新连上后台引擎。断线时正在运行的任务已被安全中止，如需继续请重新下达指令。")
 
     /// Every try failed: the user decides what next.
     public static func gaveUp(reason: String, tries: Int) -> CompanionNotice {
         let why = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         return CompanionNotice(
-            short: "Can't reach the brain",
-            full: "Freefall could not reach the brain after \(tries) tries" + (why.isEmpty ? "" : " (\(why))")
-                + ". Check Settings > Brain, or ask again to try once more.")
+            short: "无法连接后台引擎",
+            full: "连续尝试 \(tries) 次仍无法连接后台引擎" + (why.isEmpty ? "" : "（\(why)）")
+                + "。请检查「设置 > 模型与密钥」中的引擎配置，或再次发指令重试。")
     }
 
     // MARK: - Live
 
-    /// Live was refused because the voice stays on this Mac. Names what keeps
-    /// Live off: the speech `model` picked, the "Voice stays on this Mac"
-    /// switch (`whisperServer`), or, with neither set in the app, the
-    /// connected brain's own choice. Both settings are named when both are
-    /// on: changing only one would leave Live refused. What to do comes
-    /// first, because the bubble cuts long text. For a setting it never says
-    /// the voice stays here: a brain someone else started can ignore it.
     public static func liveRefused(model: LocalSpeechModel?, whisperServer: Bool) -> CompanionNotice {
-        let why = " Live streams your voice to its model."
+        let why = "（Live 实时模式需要将语音流式发送给实时模型。）"
         if let model {
             return CompanionNotice(
-                short: "\(model.name) is picked: Live is off",
+                short: "已启用本地 \(model.name)，Live 已关闭",
                 full: (whisperServer
-                    ? "To use Live, in Settings > Voice choose Cloud for Speech recognition and turn off Voice stays on this Mac."
-                    : "To use Live, choose Cloud instead of \(model.name) in Settings > Voice > Speech recognition.") + why)
+                    ? "若要开启 Live 实时模式，请在「设置 > 语音」中将语音识别切回「云端服务」，并关闭「语音仅留在本机」。"
+                    : "若要开启 Live 实时模式，请在「设置 > 语音 > 语音识别引擎」中从 \(model.name) 切换回「云端服务」。") + why)
         }
         if whisperServer {
             return CompanionNotice(
-                short: "Voice stays on this Mac: Live is off",
-                full: "To use Live, turn off Voice stays on this Mac in Settings > Voice." + why)
+                short: "已开启语音留在本机，Live 已关闭",
+                full: "若要开启 Live 实时模式，请先在「设置 > 语音」中关闭「语音仅留在本机」。" + why)
         }
         return CompanionNotice(
-            short: "The brain keeps voice local: Live is off",
-            full: "To use Live, start the brain with a cloud --stt, or set stt in ~/.config/freefall/config.toml. "
-                + "If you just changed Settings > Voice, try again in a moment.")
+            short: "后台引擎设为本地语音，Live 已关闭",
+            full: "若要开启 Live 实时模式，请使用云端 --stt 启动引擎，或修改 ~/.config/freefall/config.toml 中的 stt 配置；若刚在设置中修改过，请稍候片刻再试。")
     }
 }
 

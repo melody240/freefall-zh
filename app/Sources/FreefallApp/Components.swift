@@ -53,7 +53,7 @@ struct ModeSegments: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(disabled ? "Turn on Allow Drive mode in Settings first" : m.note)
+                .help(disabled ? "请先在「设置 > 安全」中开启「允许接管模式」" : m.note)
                 .accessibilityLabel(m.title)
                 .accessibilityAddTraits(mode == m ? .isSelected : [])
             }
@@ -67,18 +67,18 @@ struct ModeSegments: View {
 extension InputMode {
     var title: String {
         switch self {
-        case .dryRun: return "Dry-run"
-        case .background: return "Background"
-        case .drive: return "Drive"
-        case .guide: return "Guide"
+        case .dryRun: return "预演"
+        case .background: return "后台"
+        case .drive: return "接管"
+        case .guide: return "指引"
         }
     }
     var note: String {
         switch self {
-        case .dryRun: return "Shows what it would do. Nothing is clicked."
-        case .background: return "Acts in your apps while you keep working. Your pointer stays put."
-        case .drive: return "Uses your real mouse and keyboard. Move to take over."
-        case .guide: return "Explains, points and draws. You do the clicking; it never acts."
+        case .dryRun: return "只规划和演示将要执行的操作，不会真正点击。"
+        case .background: return "在目标应用内后台操作，不影响你继续使用鼠标。"
+        case .drive: return "使用真实鼠标和键盘操作，移动鼠标即可随时接管。"
+        case .guide: return "在屏幕上讲解、标记和画线指引，由你亲自点击。"
         }
     }
 }

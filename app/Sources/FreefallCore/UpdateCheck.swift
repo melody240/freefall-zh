@@ -82,7 +82,7 @@ public enum UpdateCheck {
         var error: String?
     }
 
-    public static let unreadable = "Freefall could not read the update check's answer. Try again later."
+    public static let unreadable = "无法读取更新检查返回的结果，请稍后再试。"
 
     /// Parse the one JSON object `update check|download --json` prints. Any
     /// surprise is a plain failure, and an offer that is not strictly newer
@@ -94,15 +94,15 @@ public enum UpdateCheck {
         }
         let releases = raw.releases_url.flatMap(URL.init(string:))
         switch raw.status {
-        case "up_to_date": return .upToDate(raw.message ?? "Freefall is up to date.")
-        case "no_key": return .noKey(raw.message ?? "This build cannot verify updates.", releasesURL: releases)
-        case "no_build": return .noBuild(raw.message ?? "There is no build for this Mac.")
+        case "up_to_date": return .upToDate(raw.message ?? "当前已是最新版本。")
+        case "no_key": return .noKey(raw.message ?? "当前自编译版本未内置官方更新公钥。", releasesURL: releases)
+        case "no_build": return .noBuild(raw.message ?? "暂无适用于当前 Mac 的安装包。")
         case "error": return .failed(raw.error ?? unreadable, releases: releases)
         case "available", "downloaded":
             guard let v = raw.version, let tag = raw.tag, let asset = raw.asset, tag == "v" + v,
                   asset.size > 0, asset.sha256.count == 64 else { return .failed(unreadable, releases: releases) }
             guard isNewer(v, than: current) else {
-                return .failed("The update would not be newer than \(current), so it was refused.", releases: releases)
+                return .failed("目标版本不高于当前版本 \(current)，已拒绝更新。", releases: releases)
             }
             let offer = Offer(current: current, version: v, tag: tag, notesURL: raw.notes_url.flatMap(URL.init(string:)),
                               releasesURL: releases, asset: asset, path: raw.path)
@@ -177,7 +177,7 @@ public enum UpdateCheck {
         case waitForTask(String)
     }
 
-    public static let stopTaskFirst = "Stop the current task first. Freefall restarts to install the update."
+    public static let stopTaskFirst = "请先停止当前正在执行的任务，Freefall 需要重启以安装更新。"
 
     /// Restarting stops the brain and the session: never while a task runs.
     public static func installGate(taskRunning: Bool) -> InstallGate {

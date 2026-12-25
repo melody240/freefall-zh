@@ -62,41 +62,26 @@ public enum InputReadiness {
         public let full: String
     }
 
-    static let settings = "System Settings > Privacy & Security"
+    static let settings = "系统设置 > 隐私与安全性"
 
     public static func screenRecording() -> Problem {
-        Problem(id: "screen-recording", short: "Allow Screen Recording for Freefall",
-                full: "Freefall cannot see the screen: Screen Recording is off for Freefall. Open \(settings) > "
-                    + "Screen & System Audio Recording, turn on Freefall (not your terminal), then quit and reopen Freefall. "
-                    + "If it is already on, remove Freefall with - and add this copy with +.")
+        Problem(id: "screen-recording", short: "请为 Freefall 开启「屏幕录制」",
+                full: "Freefall 无法查看屏幕：尚未给 Freefall 授予「屏幕录制」权限。请打开「\(settings) > 录屏与系统录音」，开启 Freefall（注意是授权给 Freefall 应用本身，不是终端），然后退出并重新打开 Freefall。若开关已是开启状态，请选中 Freefall 点底部「-」移除，再用「+」重新添加当前应用。")
     }
 
-    /// Settings note for a switch that is on in System Settings but does not
-    /// hold for this copy of Freefall: macOS keeps the grant of an older build
-    /// (an update or a rebuild changes the signature). Nil when nothing is off.
-    /// `page` is the page that lists Freefall: Device Control and Data Access
-    /// on macOS 27.0 to 27.2 (public #1582, #1595).
     public static func staleGrantNote(_ p: Permissions, page: String = ControlPermission.page()) -> String? {
         var off: [String] = []
-        if !p.screenRecordingWorks { off.append("Screen Recording") }
+        if !p.screenRecordingWorks { off.append("录屏与系统录音") }
         if !p.accessibility { off.append(page) }
         guard !off.isEmpty else { return nil }
-        return "Already on for Freefall in System Settings? macOS can keep the entry of an older copy after an "
-            + "update or a rebuild. In \(off.joined(separator: " and ")), select Freefall, remove it with -, "
-            + "add this copy with +, then quit and reopen Freefall."
+        return "系统设置里明明已经开了？升级或重新编译后 macOS 可能会绑定旧版本记录。请在「\(off.joined(separator: "」和「"))」中选中 Freefall，点底部「-」移除后再点「+」重新添加当前应用，然后重启 Freefall。"
     }
 
-    /// `page` is where the switch is: on macOS 27.0 to 27.2 the permission is
-    /// still called Accessibility but lives under Device Control and Data
-    /// Access (public #1582, #1595).
     public static func accessibility(controlName: String = ControlPermission.name(),
                                      page: String = ControlPermission.page()) -> Problem {
         Problem(id: "accessibility",
-                short: controlName == "Accessibility" ? "Allow Accessibility for Freefall" : "Allow Freefall in Protection Override",
-                full: "Freefall cannot read or use other apps: \(controlName) is off for Freefall, so no screen is sent "
-                    + "and nothing is clicked or typed. Open \(settings) > \(page), turn on Freefall "
-                    + "(not your terminal). If it is already on, turn it off and on again, or remove Freefall with - "
-                    + "and add this copy with +.")
+                short: controlName == "辅助功能" ? "请为 Freefall 开启「辅助功能」" : "请在「系统与 App 保护覆盖」中授权 Freefall",
+                full: "Freefall 无法读取或操作其他应用：尚未给 Freefall 授予「\(controlName)」权限。请打开「\(settings) > \(page)」，为 Freefall 开启权限（注意不是给终端开）。若列表里已有 Freefall 但未生效，请点底部「-」移除后再点「+」重新添加并选择允许控制。")
     }
 
     public static func microphone(_ state: Microphone) -> Problem? {
@@ -104,13 +89,11 @@ public enum InputReadiness {
         case .allowed, .notAsked:
             return nil  // not asked yet: starting the mic asks macOS
         case .denied:
-            return Problem(id: "microphone", short: "Allow the microphone for Freefall",
-                           full: "Freefall cannot hear you: the microphone is off for Freefall. Open \(settings) > "
-                               + "Microphone and turn on Freefall, or type your request instead.")
+            return Problem(id: "microphone", short: "请为 Freefall 开启「麦克风」",
+                           full: "Freefall 无法听见你的声音：「麦克风」权限已关闭。请打开「\(settings) > 麦克风」并开启 Freefall，或直接打字输入指令。")
         case .restricted:
-            return Problem(id: "microphone", short: "The microphone is blocked here",
-                           full: "Freefall cannot hear you: the microphone is restricted on this Mac (by a profile "
-                               + "or Screen Time). Type your request instead.")
+            return Problem(id: "microphone", short: "当前 Mac 限制了麦克风权限",
+                           full: "Freefall 无法使用麦克风：此 Mac 受描述文件或屏幕使用时间限制。请直接打字输入指令。")
         }
     }
 

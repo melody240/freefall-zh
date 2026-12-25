@@ -63,9 +63,7 @@ public enum DiagnosticReport {
     }
 
     /// What the user is told before copying.
-    public static let contents = "Copies the app and macOS versions, mode, model name, which permissions are on, "
-        + "whether a key is saved, the last task's state, and error lines from the brain logs, for a GitHub issue. "
-        + "No keys, no request text and nothing seen on screen."
+    public static let contents = "将复制应用与 macOS 版本、运行模式、模型名称、权限开启状态、是否已存密钥、最近一次任务状态及引擎错误日志（用于排查问题）。不包含任何 API Key、指令原文或屏幕画面内容。"
 
     /// Lines kept from each log, newest last.
     public static let logLines = 200
